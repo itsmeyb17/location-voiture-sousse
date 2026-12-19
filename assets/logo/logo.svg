@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" role="img" aria-label="Location de Voiture à Sousse">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD66B"/><stop offset="1" stop-color="#F2B632"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="55" fill="#061B3B" stroke="url(#g)" stroke-width="3"/>
+  <path d="M40 28 H54 L47.5 70 H74 L72.2 82 H31 Z" fill="#FFFFFF"/>
+  <path d="M26 92 C48 78 76 78 98 62" fill="none" stroke="url(#g)" stroke-width="5" stroke-linecap="round"/>
+  <text x="132" y="58" font-family="Montserrat, Arial, sans-serif" font-weight="800" font-style="italic" font-size="30" fill="#FFFFFF" letter-spacing="1">LOCATION</text>
+  <text x="132" y="90" font-family="Montserrat, Arial, sans-serif" font-weight="800" font-style="italic" font-size="30" fill="#F2B632" letter-spacing="1">DE VOITURE</text>
+  <text x="132" y="112" font-family="'Great Vibes', cursive" font-size="22" fill="#FFFFFF">à Sousse</text>
+</svg>
