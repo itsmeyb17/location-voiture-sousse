@@ -283,7 +283,7 @@
         <div class="booking__side" data-reveal>
           <p class="eyebrow"><span></span>Demande de réservation</p>
           <h2 id="booking-title">Réservez <em>votre véhicule</em></h2>
-          <p>Remplissez le formulaire : un message WhatsApp prêt à envoyer est généré avec toutes vos informations.</p>
+          <p>Remplissez le formulaire : un message prêt à envoyer, par WhatsApp ou par e-mail, est généré avec toutes vos informations.</p>
 
           <div class="booking__preview" aria-hidden="true">
             <img id="bookingPreview" src="assets/images/vehicles/kia-picanto.webp" width="1200" height="620" alt="" loading="lazy">
@@ -291,7 +291,7 @@
 
           <ol class="steps">
             <li><b>1</b><span>Complétez votre demande</span></li>
-            <li><b>2</b><span>WhatsApp s'ouvre avec votre message</span></li>
+            <li><b>2</b><span>WhatsApp ou votre e-mail s'ouvre avec votre message</span></li>
             <li><b>3</b><span>L'agence vous répond pour la suite</span></li>
           </ol>
         </div>
@@ -342,8 +342,11 @@
             <textarea id="b-msg" name="message" rows="3" placeholder="Précisions, horaires, besoins particuliers…"></textarea>
           </div>
 
-          <button class="btn btn--gold btn--block" type="submit"><svg class="i"><use href="#i-whatsapp"/></svg><span>Envoyer ma demande</span></button>
-          <p class="form__note">Votre demande est transmise via WhatsApp. Il s'agit d'une <strong>demande de réservation</strong> : elle n'est pas confirmée tant que l'agence ne vous a pas répondu.</p>
+          <div class="form__duo">
+            <button class="btn btn--gold" type="submit" data-channel="whatsapp"><svg class="i"><use href="#i-whatsapp"/></svg><span>Envoyer sur WhatsApp</span></button>
+            <button class="btn btn--ghost" type="submit" data-channel="email"><svg class="i"><use href="#i-mail"/></svg><span>Envoyer par e-mail</span></button>
+          </div>
+          <p class="form__note">Votre demande est transmise via WhatsApp ou par e-mail, au choix. Il s'agit d'une <strong>demande de réservation</strong> : elle n'est pas confirmée tant que l'agence ne vous a pas répondu.</p>
           <p class="form__status" id="bookingStatus" role="status" aria-live="polite"></p>
         </form>
       </div>
