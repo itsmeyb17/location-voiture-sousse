@@ -461,6 +461,8 @@
      ========================================================================== */
   const bookingForm = $('#bookingForm');
   const bookingStatus = $('#bookingStatus');
+  let bookingChannel = 'whatsapp';
+  $$('button[type="submit"]', bookingForm).forEach((b) => b.addEventListener('click', () => { bookingChannel = b.dataset.channel; }));
   const preview = $('#bookingPreview');
   const startInput = $('#b-start');
   VEHICLES.forEach((v) => { const o = document.createElement('option'); o.value = v.id; o.textContent = v.label; $('#b-vehicle').appendChild(o); });
@@ -505,6 +507,7 @@
     f.addEventListener('change', () => clearError(f));
   });
 
+  const clearAllErrors = () => $$('[aria-invalid]', bookingForm).forEach(clearError);
   const phoneOk = (v) => {
     const digits = v.replace(/\D/g, '');
     return /^\+?[0-9\s().-]+$/.test(v.trim()) && digits.length >= 8 && digits.length <= 15;
@@ -533,6 +536,43 @@
     if (data.message) lines.push(`*Message :* ${data.message}`);
     lines.push('', 'Pouvez-vous me confirmer la disponibilité et le tarif ? Merci.');
     return lines.join('\n');
+  }
+
+  /* Envoi réel par e-mail via Formsubmit (service gratuit, sans serveur).
+     Si l'envoi échoue (hors ligne, service indisponible), on bascule sur l'application e-mail du visiteur. */
+  const EMAIL_ENDPOINT = `https://formsubmit.co/ajax/${AGENCY_EMAIL}`;
+  async function sendBookingEmail(d, plainMessage) {
+    const btns = $$('button[type="submit"]', bookingForm);
+    const subject = `Demande de réservation – ${d.vehicle.label}`;
+    const mailto = `mailto:${AGENCY_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(plainMessage.replace(/\*/g, ''))}`;
+    btns.forEach((x) => { x.disabled = true; });
+    showStatus(bookingStatus, 'Envoi de votre demande en cours…', false);
+    try {
+      const res = await fetch(EMAIL_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          _subject: subject, _template: 'table', _captcha: 'false',
+          Véhicule: d.vehicle.label, Nom: d.name, Téléphone: d.phone,
+          'Prise en charge': formatDate(d.start), Retour: formatDate(d.end),
+          'Lieu de prise en charge': d.place, Message: d.message || '—'
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || String(data.success) === 'false') throw new Error('send failed');
+      showStatus(bookingStatus,
+        'Votre demande a bien été <strong>envoyée par e-mail</strong> à l\'agence. ' +
+        'Ce n\'est <strong>pas une réservation confirmée</strong> : l\'agence vous répondra par téléphone, WhatsApp ou e-mail.', false);
+      bookingForm.reset();
+      clearAllErrors();
+      syncBookingPreview(true);
+    } catch (err) {
+      showStatus(bookingStatus,
+        'L\'envoi automatique a échoué. <a href="' + mailto + '">Cliquez ici pour envoyer la demande avec votre application e-mail</a>, ' +
+        'ou utilisez le bouton WhatsApp.', true);
+    } finally {
+      btns.forEach((x) => { x.disabled = false; });
+    }
   }
 
   bookingForm.addEventListener('submit', (e) => {
@@ -567,6 +607,11 @@
       vehicle: vehicle.label, name, phone, place,
       start: formatDate(start), end: formatDate(end), message: clean(f.message.value)
     });
+    const notConfirmed = 'Ce n\'est <strong>pas une réservation confirmée</strong> : l\'agence vous répondra. ';
+    if (bookingChannel === 'email') {
+      sendBookingEmail({ vehicle, name, phone, place, start, end, message: clean(f.message.value) }, message);
+      return;
+    }
     const url = waUrl(message);
     const win = window.open(url, '_blank', 'noopener');
     if (!win) window.location.href = url;
