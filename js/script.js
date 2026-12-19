@@ -538,41 +538,60 @@
     return lines.join('\n');
   }
 
-  /* Envoi réel par e-mail via Formsubmit (service gratuit, sans serveur).
-     Si l'envoi échoue (hors ligne, service indisponible), on bascule sur l'application e-mail du visiteur. */
-  const EMAIL_ENDPOINT = `https://formsubmit.co/ajax/${AGENCY_EMAIL}`;
-  async function sendBookingEmail(d, plainMessage) {
-    const btns = $$('button[type="submit"]', bookingForm);
-    const subject = `Demande de réservation – ${d.vehicle.label}`;
-    const mailto = `mailto:${AGENCY_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(plainMessage.replace(/\*/g, ''))}`;
-    btns.forEach((x) => { x.disabled = true; });
-    showStatus(bookingStatus, 'Envoi de votre demande en cours…', false);
-    try {
-      const res = await fetch(EMAIL_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          _subject: subject, _template: 'table', _captcha: 'false',
-          Véhicule: d.vehicle.label, Nom: d.name, Téléphone: d.phone,
-          'Prise en charge': formatDate(d.start), Retour: formatDate(d.end),
-          'Lieu de prise en charge': d.place, Message: d.message || '—'
-        })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || String(data.success) === 'false') throw new Error('send failed');
-      showStatus(bookingStatus,
-        'Votre demande a bien été <strong>envoyée par e-mail</strong> à l\'agence. ' +
-        'Ce n\'est <strong>pas une réservation confirmée</strong> : l\'agence vous répondra par téléphone, WhatsApp ou e-mail.', false);
-      bookingForm.reset();
-      clearAllErrors();
-      syncBookingPreview(true);
-    } catch (err) {
-      showStatus(bookingStatus,
-        'L\'envoi automatique a échoué. <a href="' + mailto + '">Cliquez ici pour envoyer la demande avec votre application e-mail</a>, ' +
-        'ou utilisez le bouton WhatsApp.', true);
-    } finally {
-      btns.forEach((x) => { x.disabled = false; });
-    }
+  /* E-mail via Gmail (aucun serveur, aucun envoi automatique) :
+     ouvre la fenêtre de rédaction Gmail dans un nouvel onglet, avec destinataire, objet et message pré-remplis.
+     Le client relit puis clique lui-même sur « Envoyer » dans Gmail.
+     Repli : si le navigateur bloque l'onglet, on bascule sur un lien standard mailto:. */
+  const MISSING = '[à compléter]';
+  const gmailUrl = (subject, body) =>
+    'https://mail.google.com/mail/?view=cm&fs=1' +
+    `&to=${encodeURIComponent(AGENCY_EMAIL)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const mailtoUrl = (subject, body) =>
+    `mailto:${AGENCY_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+  /** Ouvre Gmail ; renvoie { gmail, mailto, opened }. */
+  function openGmailCompose(subject, body) {
+    const gmail = gmailUrl(subject, body);
+    const mailto = mailtoUrl(subject, body);
+    let w = null;
+    try { w = window.open(gmail, '_blank'); } catch (_) { w = null; }
+    if (w) { try { w.opener = null; } catch (_) { /* sécurité : coupe le lien avec cette page */ } }
+    else { window.location.href = mailto; }   // onglet bloqué → application e-mail par défaut
+    return { gmail, mailto, opened: !!w };
+  }
+
+  function emailStatus(res) {
+    return (res.opened
+      ? 'Gmail s\'ouvre dans un nouvel onglet avec votre message. <strong>Relisez-le puis cliquez sur « Envoyer » dans Gmail</strong> pour le transmettre. '
+      : 'Votre application e-mail s\'ouvre avec votre message. ') +
+      `Gmail ne s'ouvre pas ? <a href="${res.gmail}" target="_blank" rel="noopener">Ouvrir Gmail</a> ou <a href="${res.mailto}">utiliser votre application e-mail</a>.`;
+  }
+
+  function buildBookingEmail(d) {
+    const subject = `Demande de location – ${d.vehicle.label}`;
+    const body = [
+      'Bonjour,',
+      '',
+      'Je souhaite effectuer une demande de location pour le véhicule suivant :',
+      '',
+      `Véhicule : ${d.vehicle.label}`,
+      `Date de prise en charge : ${d.start ? formatDate(d.start) : MISSING}`,
+      `Date de retour : ${d.end ? formatDate(d.end) : MISSING}`,
+      `Lieu de prise en charge : ${d.place || MISSING}`,
+      '',
+      'Mes coordonnées :',
+      `Nom complet : ${d.name || MISSING}`,
+      `Téléphone : ${d.phone || MISSING}`,
+      `E-mail : ${d.email || MISSING}`,
+      '',
+      `Message / demandes particulières : ${d.message || 'Aucun'}`,
+      '',
+      'Pouvez-vous me confirmer la disponibilité et le tarif ? Merci d\'avance.',
+      '',
+      'Cordialement,',
+      d.name || MISSING
+    ].join('\n');
+    return { subject, body };
   }
 
   bookingForm.addEventListener('submit', (e) => {
@@ -590,6 +609,8 @@
     if (name.length < 2) fail(f.name, 'Veuillez indiquer votre nom complet.');
     if (!phone) fail(f.phone, 'Veuillez indiquer votre numéro de téléphone.');
     else if (!phoneOk(phone)) fail(f.phone, 'Numéro invalide : saisissez 8 à 15 chiffres (ex. +216 24 881 588).');
+    const custEmail = clean(f.email.value);
+    if (custEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(custEmail)) fail(f.email, 'Adresse e-mail invalide (ex. nom@exemple.com).');
     if (!vehicle) fail(f.vehicle, 'Veuillez choisir un véhicule.');
     if (!start) fail(f.start, 'Veuillez choisir la date de prise en charge.');
     else if (start < todayStr) fail(f.start, 'La date de prise en charge ne peut pas être passée.');
@@ -607,9 +628,9 @@
       vehicle: vehicle.label, name, phone, place,
       start: formatDate(start), end: formatDate(end), message: clean(f.message.value)
     });
-    const notConfirmed = 'Ce n\'est <strong>pas une réservation confirmée</strong> : l\'agence vous répondra. ';
     if (bookingChannel === 'email') {
-      sendBookingEmail({ vehicle, name, phone, place, start, end, message: clean(f.message.value) }, message);
+      const mail = buildBookingEmail({ vehicle, name, phone, email: clean(f.email.value), place, start, end, message: clean(f.message.value) });
+      showStatus(bookingStatus, emailStatus(openGmailCompose(mail.subject, mail.body)), false);
       return;
     }
     const url = waUrl(message);
@@ -647,9 +668,8 @@
 
     const text = `Bonjour,\n\n${msg}\n\n*Nom :* ${name}\n*Téléphone :* ${phone}`;
     if (contactChannel === 'email') {
-      const href = `mailto:${AGENCY_EMAIL}?subject=${encodeURIComponent('Demande d\'information – Location de voiture à Sousse')}&body=${encodeURIComponent(text.replace(/\*/g, ''))}`;
-      window.location.href = href;
-      showStatus(contactStatus, `Votre application e-mail s'ouvre. <a href="${href}">Rien ne s'est passé ? Cliquez ici.</a>`, false);
+      const plain = text.replace(/\*/g, '');
+      showStatus(contactStatus, emailStatus(openGmailCompose('Demande d\'information – Location de voiture à Sousse', plain)), false);
     } else {
       const url = waUrl(text);
       const win = window.open(url, '_blank', 'noopener');
