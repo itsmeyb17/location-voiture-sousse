@@ -61,6 +61,7 @@
       <symbol id="i-calendar-check" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="m9 15 2 2 4-4"/></symbol>
       <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.2.2c-.3.4-.2 1 .2 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.9.5 1.3.2l.2-.1c.3-.3.5-.7.4-1.2z"/></symbol>
       <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5M12 17.4v.1"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.5 2.5L16 9.5"/></symbol>
       <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></symbol>
       <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/></symbol>
@@ -291,7 +292,7 @@
 
           <ol class="steps">
             <li><b>1</b><span>Complétez votre demande</span></li>
-            <li><b>2</b><span>WhatsApp ou votre e-mail s'ouvre avec votre message</span></li>
+            <li><b>2</b><span>WhatsApp ou Gmail s'ouvre avec votre message</span></li>
             <li><b>3</b><span>L'agence vous répond pour la suite</span></li>
           </ol>
         </div>
@@ -308,12 +309,6 @@
               <input id="b-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+216 XX XXX XXX" required>
               <p class="field__error" id="b-phone-err" role="alert"></p>
             </div>
-          </div>
-
-          <div class="field">
-            <label for="b-email">Votre e-mail <span class="opt">(facultatif)</span></label>
-            <input id="b-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="nom@exemple.com">
-            <p class="field__error" id="b-email-err" role="alert"></p>
           </div>
 
           <div class="field">
@@ -350,9 +345,17 @@
 
           <div class="form__duo">
             <button class="btn btn--gold" type="submit" data-channel="whatsapp"><svg class="i"><use href="#i-whatsapp"/></svg><span>Envoyer sur WhatsApp</span></button>
-            <button class="btn btn--ghost" type="submit" data-channel="email"><svg class="i"><use href="#i-mail"/></svg><span>Envoyer par e-mail</span></button>
+            <button class="btn btn--ghost" type="submit" data-channel="email"><svg class="i"><use href="#i-mail"/></svg><span>Envoyer par Gmail</span></button>
           </div>
-          <p class="form__note">Votre demande est transmise via WhatsApp ou par e-mail (Gmail s'ouvre avec votre message déjà rédigé : vous cliquez vous-même sur « Envoyer »), au choix. Il s'agit d'une <strong>demande de réservation</strong> : elle n'est pas confirmée tant que l'agence ne vous a pas répondu.</p>
+          <p class="form__note">Votre demande est transmise via WhatsApp ou Gmail, au choix. Il s'agit d'une <strong>demande de réservation</strong> : elle n'est pas confirmée tant que l'agence ne vous a pas répondu.</p>
+          <div class="form__alert" role="note">
+            <svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>
+            <div>
+              <strong>Caution (garantie financière)</strong>
+              <p>Une caution est versée par le locataire au propriétaire à la signature du contrat de location, afin de couvrir les dommages éventuels ou les retards. <b>Si le véhicule est endommagé pendant la location, les frais de réparation sont à la charge du client.</b></p>
+              <p class="ar" lang="ar" dir="rtl">مبلغ التأمين أو الضمان المالي (Caution / Garantie) يدفعه المكتري للمالك عند إبرام عقد الكراء لتغطية الأضرار المحتملة أو المتأخرات. <b>وفي حال تضرّر السيارة أثناء مدة الكراء، يتحمّل الحريف مصاريف الإصلاح.</b></p>
+            </div>
+          </div>
           <p class="form__status" id="bookingStatus" role="status" aria-live="polite"></p>
         </form>
       </div>
